@@ -261,7 +261,6 @@ h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 #month{width:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:12px;padding:9px 10px;font:inherit;min-height:48px;color-scheme:dark}
 .big{font-size:42px;font-weight:700;line-height:1.15;margin:6px 0 2px;letter-spacing:-.5px}
 .big small{font-size:16px;font-weight:500;color:#bfe6dd}
-#salaryNote{color:#d7efe8;font-size:13px;margin:4px 0 12px;line-height:1.7}
 .pbar{height:10px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
 .pbar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:99px;transition:width .6s ease}
 .pmeta{display:flex;justify-content:space-between;font-size:12px;color:#bfe6dd;margin-top:6px}
@@ -348,14 +347,13 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <button class="primary" onclick="login()">دخول</button><p id="lerr" class="muted"></p></div>
 <div id="loading" hidden><main><div class="skel"></div><div class="skel"></div><div class="skel"></div></main></div>
 <div id="app" hidden>
-<header><div class="brand"><img class="logo" src="/favicon.svg" alt="Finance Tracker"><div><h1>Finance Tracker</h1><small>وين راح راتبك؟</small></div></div>
+<header><div class="brand"><img class="logo" src="/favicon.svg" alt="Finance Tracker"><div><h1>Finance Tracker</h1></div></div>
 <div class="hbtns"><button class="iconbtn" onclick="showView('settings');loadSettings()" aria-label="الإعدادات">⚙️</button><button class="iconbtn" id="themeBtn" onclick="toggleTheme()" aria-label="الوضع الليلي">🌙</button><button class="iconbtn" id="refreshBtn" onclick="refreshData()">تحديث</button></div></header>
 <main id="top">
 <section class="card hero">
-<div class="heroTop"><div><div class="lbl">بقي من راتبك</div><div class="muted" id="periodLbl" style="color:#bfe6dd"></div></div>
+<div class="heroTop"><div><div class="lbl">بقي من راتبك</div></div>
 <select id="month" onchange="resetPage();render()" aria-label="الراتب"></select></div>
 <div class="big" id="salaryLeft">—</div>
-<p id="salaryNote"></p>
 <div class="pbar"><i id="spentBar" style="width:0%"></i></div>
 <div class="pmeta"><span id="spentPct"></span><span id="daysLeft"></span></div>
 <div class="stats">
@@ -383,7 +381,7 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <div class="view on" data-view="overview categories">
 <section class="card" id="chartCard"><button class="secHead" onclick="toggleSec(this)">🍩 على ايش قاعد تدفع؟<span class="chev">▾</span></button><div class="secBody"><div id="chart"></div>
 <div id="catDetail"></div>
-<p class="muted" style="margin:10px 0 0">اضغط أي تصنيف لعرض تفاصيله وفلترة العمليات.</p></div></section>
+</div></section>
 
 </div>
 <div class="view on" data-view="overview">
@@ -436,14 +434,14 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 
 <div class="view on" data-view="overview categories">
 <section class="card" id="basicsCard"><button class="secHead" onclick="toggleSec(this)">📌 الأساسيات الشهرية<span class="chev">▾</span></button><div class="secBody"><div id="basics"></div>
-<p class="muted">مرجع للتخطيط، ما تنحسب بالصرف إلا إذا سجلتها عملية.</p></div></section>
+</div></section>
 </div>
 <div class="view" data-view="settings">
 <section class="card"><h2>⚙️ الإعدادات</h2>
 <div class="fld"><label>يوم الراتب (1–28)</label><input id="setSalaryDay" type="number" min="1" max="28"></div>
-<div class="fld"><label>رصيد الادخار الكلي الحالي (ر.س) — حوالات الادخار الجديدة تُزاد عليه والسحب ينقصه</label><input id="setSavingsBalance" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+<div class="fld"><label>رصيد الادخار الكلي الحالي (ر.س)</label><input id="setSavingsBalance" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
 <div class="row"><div class="fld"><label>اسم حساب الادخار (اختياري)</label><input id="setSavingsLabel" placeholder="مثال: حساب الادخار"></div>
-<div class="fld"><label>آخر 4 أرقام حساب الادخار (للكشف من رسائل البنك)</label><input id="setSavingsLast4" inputmode="numeric" maxlength="4" placeholder="0000"></div></div>
+<div class="fld"><label>آخر 4 أرقام حساب الادخار</label><input id="setSavingsLast4" inputmode="numeric" maxlength="4" placeholder="0000"></div></div>
 <div class="fld"><label>التصنيفات (سطر لكل تصنيف)</label><textarea id="setCats" rows="6"></textarea></div>
 <div class="fld"><label>الأساسيات الشهرية (JSON)</label><textarea id="setBasics" rows="8" dir="ltr" style="text-align:left"></textarea></div>
 <div class="fld"><label>المفتاح السري لاختصار الرسائل (X-API-Key)</label><input id="setSmsSecret" readonly dir="ltr" style="text-align:left"></div>
@@ -543,7 +541,6 @@ function txRow(t,del){const sign=t.kind==='income'?'+':(t.kind==='expense'?'−'
  <span class="grow"><span class="name">${esc(t.merchant||t.category)}</span><small>${esc(kindLbl)}${t.note?' · '+esc(t.note):''}</small></span>
  <span class="amt ${cls}">${sign}${fmt(t.amount)}</span>${del?`<button class="del" onclick="delTx('${t.id}')" aria-label="حذف">🗑</button>`:''}</div>`}
 function render(){const{start,end}=period();
- $('periodLbl').textContent=salaryLabel(start);
  const tx=D.transactions.filter(t=>t.date>=start&&t.date<=end);
  const spend=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount,0);
  const inc=tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount,0);
@@ -553,8 +550,6 @@ function render(){const{start,end}=period();
  $('savingsLbl').textContent=sv.account_label||'كل حسابات الادخار';
  $('spend').textContent=fmt0(spend);$('income').textContent=fmt0(inc);$('net').textContent=fmt0(inc-spend);
  $('salaryLeft').innerHTML=fmt(inc-spend)+' <small>ر.س</small>';
- $('salaryNote').textContent=salaryLabel(start)+' '+fmt(inc)+' ناقص صرفه '+fmt(spend)+
-  (saved?'. الادخار '+fmt(saved)+' تحويل منفصل، وبعده يبقى '+fmt(inc-spend-saved)+' ر.س.':'.');
  const pct=inc?Math.min(spend/inc*100,100):0;
  $('spentBar').style.width=pct+'%';
  $('spentPct').textContent='صرفت '+Math.round(pct)+'% من دخلك';
@@ -583,14 +578,13 @@ function render(){const{start,end}=period();
  const variableActual=exp.filter(t=>t.date<=today&&!t.recurring_key).reduce((s,t)=>s+t.amount,0);
  const daily=elapsed?variableActual/elapsed:0;
  const proj=elapsed===0?futureKnown:actual+futureKnown+daily*remaining;
- const projBasis=elapsed===0?'مستحقات معروفة فقط · الفترة ما بدأت':'فعلي '+fmt0(actual)+' + مستحقات قادمة '+fmt0(futureKnown)+' + متوسط متغير '+fmt0(daily)+'×'+remaining+' يوم';
  const prevEnd=new Date(start+'T00:00:00');prevEnd.setDate(prevEnd.getDate()-1);
  const prevStart=new Date(prevEnd);prevStart.setDate(SALARY_DAY);if(prevStart>prevEnd)prevStart.setMonth(prevStart.getMonth()-1);
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const prevSpend=D.transactions.filter(t=>t.kind==='expense'&&t.date>=iso(prevStart)&&t.date<=iso(prevEnd)).reduce((s,t)=>s+t.amount,0);
  const diff=prevSpend?Math.round((spend-prevSpend)/prevSpend*100):null;
  $('insights').innerHTML=`<div class="insGrid">
  <div class="ins"><span>متوسط الصرف اليومي المتغير</span><b>${fmt0(daily)} ر.س</b></div>
- <div class="ins"><span>توقع صرف نهاية الفترة</span><b>${fmt0(proj)} ر.س</b><small style="display:block;color:var(--muted);margin-top:4px">${projBasis}</small></div>
+ <div class="ins"><span>توقع صرف نهاية الفترة</span><b>${fmt0(proj)} ر.س</b></div>
  <div class="ins"><span>أكبر تصنيف</span><b>${cats.length?ico(cats[0][0])+' '+esc(cats[0][0]):'—'}</b></div>
  <div class="ins"><span>عمليات الفترة</span><b>${tx.length}</b></div>
  <div class="ins"><span>نسبة الادخار من الدخل</span><b>${inc?Math.round(saved/inc*100):0}%</b></div>
