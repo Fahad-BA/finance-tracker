@@ -1,0 +1,17 @@
+{
+  "_comment": "انسخ هذا الملف إلى config.json أو شغّل: python3 server.py --init — لا ترفع config.json لأي repo أبدًا. / Copy to config.json or run --init. Never commit config.json.",
+  "pin_hash": "REPLACE_ME — يُولّد تلقائيًا مع --init",
+  "session_secret": "REPLACE_ME — يُولّد تلقائيًا مع --init",
+  "sms_secret": "REPLACE_ME — المفتاح السري لاختصار iOS، يظهر في صفحة الإعدادات ⚙️",
+  "salary_day": 25,
+  "categories": ["اشتراكات", "مقاضي", "مطاعم", "سيارة", "سكن/إيجار", "أقساط", "فواتير", "صحة", "تسوق", "ترفيه", "سفر", "عائلة/مصروف", "صدقة", "تعليم", "عناية شخصية", "خدمات", "خدمات منزلية", "ادخار", "أخرى", "غير مصنف"],
+  "basics": [
+    {"key": "salary", "label": "الراتب", "merchant": "راتب", "amount": 10000, "day": 25, "note": "مثال — عدّل المبلغ واليوم", "kind": "income", "category": "دخل", "recurring": "period_start"},
+    {"key": "rent", "label": "الإيجار", "merchant": "إيجار", "amount": 2000, "day": 1, "note": "مثال", "kind": "expense", "category": "سكن/إيجار", "recurring": "next_month_day"},
+    {"key": "installment", "label": "القسط الشهري", "merchant": "قسط", "amount": 1000, "day": null, "note": "مثال", "kind": "expense", "category": "أقساط", "recurring": "period_end"},
+    {"key": "charity-daily", "label": "صدقة (يومي)", "merchant": "صدقة", "amount": 5, "day": null, "note": "يُجمع للفترة", "kind": "expense", "category": "صدقة", "recurring": "daily"},
+    {"key": "savings-goal", "label": "هدف الادخار", "merchant": "هدف الادخار", "amount": 1500, "day": null, "note": "هدف فقط، ما يتسجل عملية", "kind": "goal", "category": "ادخار", "recurring": "goal"}
+  ],
+  "ignore_patterns": ["برق|barq"],
+  "merchant_rules": [["my-shop|متجري", "تسوق"]]
+}

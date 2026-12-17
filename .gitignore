@@ -1,0 +1,25 @@
+# Personal data & secrets — never commit
+data.json
+data.json.*
+config.json
+config.json.*
+.env
+.env.*
+*.env
+*.bak
+*.bak-*
+*.bak.*
+backups/
+exports/
+*.csv
+!examples/*.csv
+*.log
+*.sqlite
+*.db
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
