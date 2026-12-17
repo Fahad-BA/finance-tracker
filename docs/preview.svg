@@ -2,7 +2,7 @@
 <rect width="760" height="420" rx="24" fill="#edf2f0"/>
 <rect x="40" y="40" width="680" height="150" rx="20" fill="#0b4f46"/>
 <text x="680" y="90" font-family="sans-serif" font-size="20" fill="#bfe6dd" text-anchor="end">بقي من راتبك</text>
-<text x="680" y="150" font-family="sans-serif" font-size="48" font-weight="bold" fill="#ffffff" text-anchor="end">— ر.س</text>
+<text x="680" y="150" font-family="sans-serif" font-size="48" font-weight="bold" fill="#ffffff" text-anchor="end">— ⃁</text>
 <rect x="40" y="220" width="330" height="160" rx="20" fill="#ffffff"/>
 <circle cx="205" cy="300" r="55" fill="none" stroke="#0f766e" stroke-width="22" stroke-dasharray="200 146"/>
 <circle cx="205" cy="300" r="55" fill="none" stroke="#f59e0b" stroke-width="22" stroke-dasharray="90 256" stroke-dashoffset="-200"/>

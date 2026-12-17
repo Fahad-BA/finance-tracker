@@ -262,14 +262,14 @@ PAGE = r"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finance Tracker</title><link rel="icon" href="/favicon.svg?v=3"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3"><link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finance Tracker">
-<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.4">
+<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.5">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;700&text=%E2%83%81&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#edf2f0;--card:#fff;--ink:#12211c;--muted:#5f7269;--line:#e2eae6;--accent:#0f766e;--accent2:#14b8a6;--gold:#d97706;--red:#dc2626;--shadow:0 6px 24px rgba(15,60,50,.08);--nav:rgba(255,255,255,.92)}
 body.dark{--bg:#0a100d;--card:#141d19;--ink:#e8f2ed;--muted:#9db3a8;--line:#22322b;--accent:#2dd4bf;--accent2:#2dd4bf;--shadow:0 6px 24px rgba(0,0,0,.35);--nav:rgba(16,24,20,.92)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}body{margin:0;font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+html{scroll-behavior:smooth}body{margin:0;font-family:'IBM Plex Sans Arabic','Noto Naskh Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
 header{position:sticky;top:0;z-index:30;background:var(--nav);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:11px;object-fit:cover;display:block;background:linear-gradient(145deg,#0f766e,#0b3d36);display:grid;place-items:center;color:#fbbf24;font-weight:800;font-size:19px}
 header h1{font-size:17px;margin:0;line-height:1.1}header small{color:var(--muted);font-size:12px}
@@ -429,7 +429,7 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <div class="fld"><label>رسالة البنك</label><textarea id="sms" rows="3" placeholder="الصق رسالة البنك هنا"></textarea></div>
 <button class="primary" onclick="parseSms()">تحليل وتعبئة الحقول</button><p id="smsmsg" class="muted"></p></div>
 <div id="manualBox">
-<div class="row"><div class="fld"><label>المبلغ (ر.س)</label><input id="amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+<div class="row"><div class="fld"><label>المبلغ (⃁)</label><input id="amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
 <div class="fld"><label>الجهة</label><input id="merchant" placeholder="مثال: التميمي"></div></div>
 <div class="row"><div class="fld"><label>التاريخ</label><input id="date" type="date"></div>
 <div class="fld"><label>النوع</label><select id="kind">
@@ -466,7 +466,7 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <div class="view" data-view="settings">
 <section class="card"><h2>⚙️ الإعدادات</h2>
 <div class="fld"><label>يوم الراتب (1–28)</label><input id="setSalaryDay" type="number" min="1" max="28"></div>
-<div class="fld"><label>رصيد الادخار الكلي الحالي (ر.س)</label><input id="setSavingsBalance" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+<div class="fld"><label>رصيد الادخار الكلي الحالي (⃁)</label><input id="setSavingsBalance" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
 <div class="row"><div class="fld"><label>اسم حساب الادخار (اختياري)</label><input id="setSavingsLabel" placeholder="مثال: حساب الادخار"></div>
 <div class="fld"><label>آخر 4 أرقام حساب الادخار</label><input id="setSavingsLast4" inputmode="numeric" maxlength="4" placeholder="0000"></div></div>
 <div class="fld"><label>التصنيفات (سطر لكل تصنيف)</label><textarea id="setCats" rows="6"></textarea></div>
@@ -540,7 +540,7 @@ function donut(cats,total){const R=84,C=108,SW=30,CIRC=2*Math.PI*R;let off=0;
   off+=frac*CIRC;return s}).join('');
  const legend=cats.map(([c,v])=>`<button class="lg ${filterCat===c?'on':''}" onclick="pickCat('${esc(c)}')"><span class="dot" style="background:${col(c)}"></span><span>${ico(c)} ${esc(c)} <small>${total?Math.round(v/total*100):0}%</small></span><b>${fmt0(v)}</b></button>`).join('');
  return `<div class="pieWrap"><div class="donut"><svg viewBox="0 0 216 216" role="img" aria-label="Pie chart">${segs}</svg>
- <div class="donutCenter"><span>توزيع الفترة</span><b>${fmt0(total)}</b><span>ر.س</span></div></div>
+ <div class="donutCenter"><span>توزيع الفترة</span><b>${fmt0(total)}</b><span>⃁</span></div></div>
  <div class="legend">${legend}</div></div>`}
 function pickCat(c){filterCat=c;const fc=$('fcat');if(![...fc.options].some(o=>o.value===c))fc.add(new Option(c,c));fc.value=c;$('q').value='';resetPage();render();showView('transactions');setTimeout(()=>$('listCard').scrollIntoView({behavior:'smooth'}),60)}
 function clearCatFilter(){filterCat='';$('fcat').value='';resetPage();render()}
@@ -555,7 +555,7 @@ function catDetail(c,tx,spend){const rows=tx.filter(t=>t.category===c&&(t.kind==
   .map(([m,v])=>esc(m)+' '+fmt0(v)).join(' · ');
  return `<div class="catDetail"><b>${ico(c)} ${esc(c)}</b>
  <div class="insGrid" style="margin-top:10px">
- <div class="ins"><span>المجموع</span><b>${fmt(total)} ر.س</b></div>
+ <div class="ins"><span>المجموع</span><b>${fmt(total)} ⃁</b></div>
  <div class="ins"><span>النسبة من التوزيع</span><b>${spend?Math.round(total/spend*100):0}%</b></div>
  <div class="ins"><span>عدد العمليات</span><b>${rows.length}</b></div>
  <div class="ins"><span>المتوسط / الأكبر</span><b>${fmt0(total/rows.length)} / ${fmt0(mx)}</b></div></div>
@@ -573,10 +573,10 @@ function render(){const{start,end}=period();
  const inc=tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount,0);
  const saved=tx.filter(t=>t.kind==='transfer').reduce((s,t)=>s+t.amount,0);
  const sv=D.savings||{balance:0,initial_balance:0,deposits:0,withdrawals:0,movements:0,account_label:'',initial_date:''};
- $('savingsBalance').innerHTML=fmt(sv.balance)+' <small>ر.س</small>';
+ $('savingsBalance').innerHTML=fmt(sv.balance)+' <small>⃁</small>';
  $('savingsLbl').textContent=sv.account_label||'كل حسابات الادخار';
  $('spend').textContent=fmt0(spend);$('income').textContent=fmt0(inc);$('net').textContent=fmt0(inc-spend);
- $('salaryLeft').innerHTML=fmt(inc-spend)+' <small>ر.س</small>';
+ $('salaryLeft').innerHTML=fmt(inc-spend)+' <small>⃁</small>';
  const pct=inc?Math.min(spend/inc*100,100):0;
  $('spentBar').style.width=pct+'%';
  $('spentPct').textContent='صرفت '+Math.round(pct)+'% من دخلك';
@@ -610,8 +610,8 @@ function render(){const{start,end}=period();
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const prevSpend=D.transactions.filter(t=>t.kind==='expense'&&t.date>=iso(prevStart)&&t.date<=iso(prevEnd)).reduce((s,t)=>s+t.amount,0);
  const diff=prevSpend?Math.round((spend-prevSpend)/prevSpend*100):null;
  $('insights').innerHTML=`<div class="insGrid">
- <div class="ins"><span>متوسط الصرف اليومي المتغير</span><b>${fmt0(daily)} ر.س</b></div>
- <div class="ins"><span>توقع صرف نهاية الفترة</span><b>${fmt0(proj)} ر.س</b></div>
+ <div class="ins"><span>متوسط الصرف اليومي المتغير</span><b>${fmt0(daily)} ⃁</b></div>
+ <div class="ins"><span>توقع صرف نهاية الفترة</span><b>${fmt0(proj)} ⃁</b></div>
  <div class="ins"><span>أكبر تصنيف</span><b>${cats.length?ico(cats[0][0])+' '+esc(cats[0][0]):'—'}</b></div>
  <div class="ins"><span>عمليات الفترة</span><b>${tx.length}</b></div>
  <div class="ins"><span>نسبة الادخار من الدخل</span><b>${inc?Math.round(saved/inc*100):0}%</b></div>
@@ -632,7 +632,7 @@ function renderList(){const{start,end}=period();
  const sorts={new:(a,b)=>b.date.localeCompare(a.date)||b.amount-a.amount,old:(a,b)=>a.date.localeCompare(b.date),high:(a,b)=>b.amount-a.amount,low:(a,b)=>a.amount-b.amount};
  tx.sort(sorts[sort]||sorts.new);
  const totalOut=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount,0);
- $('resCount').textContent=tx.length+' نتيجة'+(totalOut?' · صرف '+fmt(totalOut)+' ر.س':'');
+ $('resCount').textContent=tx.length+' نتيجة'+(totalOut?' · صرف '+fmt(totalOut)+' ⃁':'');
  const active=filterCat||q||kind||per!=='salary'||sort!=='new';
  const chip=$('clearChip');chip.classList.toggle('show',!!active);chip.textContent='✕ مسح الفلاتر';const cc=$('catChip');cc.classList.toggle('show',!!filterCat);cc.textContent=filterCat?'✕ '+ico(filterCat)+' '+filterCat:'';
  if(!tx.length){$('list').innerHTML='<div class="empty"><span class="e">🧾</span>لا عمليات مطابقة.<br>غيّر البحث أو الفلاتر.</div>';
@@ -645,7 +645,7 @@ function renderList(){const{start,end}=period();
   if(groupByDay&&t.date!==last){last=t.date;
    const lbl=t.date===today?'اليوم':t.date===yest?'أمس':t.date;
    const dayTotal=tx.filter(x=>x.date===t.date&&x.kind==='expense').reduce((s,x)=>s+x.amount,0);
-   html+=`<div class="dayhead">${lbl}${dayTotal?' · صرف '+fmt0(dayTotal)+' ر.س':''}</div>`}
+   html+=`<div class="dayhead">${lbl}${dayTotal?' · صرف '+fmt0(dayTotal)+' ⃁':''}</div>`}
   html+=txRow(t,true)}
  $('list').innerHTML=html;
  $('loadMore').hidden=shown>=tx.length;
