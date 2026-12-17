@@ -192,7 +192,8 @@ MERCHANT_RULES = [
 def log_sms(text, result):
     """Keep last 50 SMS attempts, redacted (digit runs >4 masked), for debugging."""
     try:
-        red = re.sub(r"\d{5,}", lambda m: "…" + m.group(0)[-4:], text)
+        red = re.sub(r"(رمز التحقق|verification code|otp)\s*:?\s*\d+", r"\1: …", text, flags=re.I)
+        red = re.sub(r"\d{5,}", lambda m: "…" + m.group(0)[-4:], red)
         lines = []
         if os.path.exists(SMS_LOG):
             lines = open(SMS_LOG, encoding="utf-8").read().splitlines()[-49:]
@@ -207,10 +208,13 @@ def log_sms(text, result):
 
 def parse_sms(text):
     t = text.strip()
+    t = re.sub(r"رمز التحقق\s*:?\s*\d+[^\n]*", "", t)
     cfg = config()
     for pat in cfg.get("ignore_patterns", [r"(?:شحن|إضافة رصيد|اضافة رصيد|top.?up).{0,30}(?:برق|barq)|محفظة\s+(?:برق|barq)|(?:برق|barq)\s+wallet|لدى\s*:?\s*(?:برق|barq)(?![\w])"]):
         try:
-            if re.search(pat, t, re.I):
+            m = re.search(pat, t, re.I)
+            tx = re.search(r"شراء|سداد|حوالة|purchase", t, re.I)
+            if m and not (tx and tx.start() < m.start() and m.start() > 400):
                 return {"ignored": True, "reason": "رسالة محفظة وسيطة — تُتجاهل حتى لا تُحسب مرتين"}
         except re.error: continue
     amt = None
@@ -221,7 +225,7 @@ def parse_sms(text):
     if m: merchant = m.group(1).strip(" .")
     kind = "expense"
     if re.search(r"راتب|salary|إيداع|ايداع|deposit|حوالة واردة", t, re.I): kind = "income"
-    elif re.search(r"سداد بطاقة|card payment|تسديد بطاقة", t, re.I): kind = "card_payment"
+    elif re.search(r"سداد بطاقة|بطاقة[^\n]{0,20}سداد|card payment|تسديد بطاقة", t, re.I): kind = "card_payment"
     elif re.search(r"تحويل بين حسابات|حوالة بين حسابات|own account|transfer between", t, re.I): kind = "transfer"
     cat = "غير مصنف" if kind == "expense" else "دخل"
     extra = [(r[0], r[1]) for r in cfg.get("merchant_rules", []) if isinstance(r, (list, tuple)) and len(r) == 2]
