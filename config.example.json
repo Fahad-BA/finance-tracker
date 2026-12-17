@@ -16,6 +16,6 @@
     {"key": "charity-daily", "label": "صدقة (يومي)", "merchant": "صدقة", "amount": 5, "day": null, "note": "يُجمع للفترة", "kind": "expense", "category": "صدقة", "recurring": "daily"},
     {"key": "savings-goal", "label": "هدف الادخار", "merchant": "هدف الادخار", "amount": 1500, "day": null, "note": "هدف فقط، ما يتسجل عملية", "kind": "goal", "category": "ادخار", "recurring": "goal"}
   ],
-  "ignore_patterns": ["برق|barq"],
+  "ignore_patterns": ["(?:شحن|إضافة رصيد|اضافة رصيد|top.?up).{0,30}(?:برق|barq)|محفظة\\s+(?:برق|barq)|(?:برق|barq)\\s+wallet|لدى\\s*:?\\s*(?:برق|barq)(?![\\w])"],
   "merchant_rules": [["my-shop|متجري", "تسوق"]]
 }

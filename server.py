@@ -13,7 +13,8 @@ from urllib.parse import urlparse, parse_qs
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data.json")
-CONFIG = os.path.join(BASE, "config.json")  # secrets + personal settings, chmod 600, never in git
+CONFIG = os.path.join(BASE, "config.json")
+SMS_LOG = os.path.join(BASE, "sms.log")  # redacted, chmod 600, never in git  # secrets + personal settings, chmod 600, never in git
 PORT = int(os.environ.get("PORT", "8107"))
 HOST = os.environ.get("HOST", "127.0.0.1")
 _LOCK = threading.Lock()
@@ -187,10 +188,27 @@ MERCHANT_RULES = [
  (r"ادخار|savings", "ادخار"),
 ]
 
+
+def log_sms(text, result):
+    """Keep last 50 SMS attempts, redacted (digit runs >4 masked), for debugging."""
+    try:
+        red = re.sub(r"\d{5,}", lambda m: "…" + m.group(0)[-4:], text)
+        lines = []
+        if os.path.exists(SMS_LOG):
+            lines = open(SMS_LOG, encoding="utf-8").read().splitlines()[-49:]
+        lines.append(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                 "result": result, "text": red[:500]}, ensure_ascii=False))
+        fd, tmp = tempfile.mkstemp(dir=BASE)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.chmod(tmp, 0o600); os.replace(tmp, SMS_LOG)
+    except Exception:
+        pass
+
 def parse_sms(text):
     t = text.strip()
     cfg = config()
-    for pat in cfg.get("ignore_patterns", [r"برق|barq"]):
+    for pat in cfg.get("ignore_patterns", [r"(?:شحن|إضافة رصيد|اضافة رصيد|top.?up).{0,30}(?:برق|barq)|محفظة\s+(?:برق|barq)|(?:برق|barq)\s+wallet|لدى\s*:?\s*(?:برق|barq)(?![\w])"]):
         try:
             if re.search(pat, t, re.I):
                 return {"ignored": True, "reason": "رسالة محفظة وسيطة — تُتجاهل حتى لا تُحسب مرتين"}
@@ -678,6 +696,8 @@ class H(BaseHTTPRequestHandler):
         text = str(b.get("text") or b.get("message") or b.get("sms") or "").strip()
         if not text: return self.send_body(400, '{"error":"missing text"}')
         parsed = parse_sms(text)
+        log_sms(text, "ignored" if parsed.get("ignored") else
+                ("unparsed" if not parsed.get("amount") else "accepted"))
         if parsed.get("ignored"):
             return self.send_body(200, json.dumps({"ok": True, "ignored": True, "reason": parsed["reason"]}, ensure_ascii=False))
         if not parsed.get("amount"):
@@ -801,7 +821,7 @@ def init_config():
         "session_secret": secrets.token_urlsafe(32),
         "sms_secret": secrets.token_urlsafe(32),
         "salary_day": sd, "categories": DEFAULT_CATEGORIES, "basics": [],
-        "ignore_patterns": [r"برق|barq"], "merchant_rules": []})
+        "ignore_patterns": [r"(?:شحن|إضافة رصيد|اضافة رصيد|top.?up).{0,30}(?:برق|barq)|محفظة\s+(?:برق|barq)|(?:برق|barq)\s+wallet|لدى\s*:?\s*(?:برق|barq)(?![\w])"], "merchant_rules": []})
     print("config.json created (chmod 600). Edit basics in Settings (⚙️) or config.json;")
     print("copy sms_secret from Settings into your iOS Shortcut.")
     return 0
