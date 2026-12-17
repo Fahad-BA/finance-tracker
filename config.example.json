@@ -4,6 +4,10 @@
   "session_secret": "REPLACE_ME — يُولّد تلقائيًا مع --init",
   "sms_secret": "REPLACE_ME — المفتاح السري لاختصار iOS، يظهر في صفحة الإعدادات ⚙️",
   "salary_day": 25,
+  "savings_initial_balance": 0,
+  "savings_initial_date": "",
+  "savings_account_label": "",
+  "savings_account_last4": "",
   "categories": ["اشتراكات", "مقاضي", "مطاعم", "سيارة", "سكن/إيجار", "أقساط", "فواتير", "صحة", "تسوق", "ترفيه", "سفر", "عائلة/مصروف", "صدقة", "تعليم", "عناية شخصية", "خدمات", "خدمات منزلية", "ادخار", "أخرى", "غير مصنف"],
   "basics": [
     {"key": "salary", "label": "الراتب", "merchant": "راتب", "amount": 10000, "day": 25, "note": "مثال — عدّل المبلغ واليوم", "kind": "income", "category": "دخل", "recurring": "period_start"},

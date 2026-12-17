@@ -49,6 +49,46 @@ def basics_defs(d=None):
     if isinstance(b, list) and b: return b
     return (d or {}).get("basics", []) if d else []
 
+def savings_movement(t):
+    """Signed effect of a transaction on the total savings balance.
+
+    Transfer into savings (kind=transfer, category=ادخار) adds; a withdrawal
+    recorded as income in category ادخار subtracts. Anything else: no effect.
+    """
+    try: amt = float(t.get("amount") or 0)
+    except Exception: return 0.0
+    if t.get("category") != "ادخار": return 0.0
+    if t.get("kind") == "transfer": return amt
+    if t.get("kind") == "income": return -amt
+    return 0.0
+
+def savings_summary(d):
+    """Total savings balance = initial balance (config) + later movements.
+
+    Movements that already existed when the initial balance was set are
+    listed in config savings_baseline_tx_ids, so old transfers already
+    inside that balance are never counted twice. New deposits add and
+    withdrawals subtract automatically.
+    """
+    c = config()
+    try: initial = float(c.get("savings_initial_balance") or 0)
+    except Exception: initial = 0.0
+    baseline = set(c.get("savings_baseline_tx_ids") or [])
+    initial_date = str(c.get("savings_initial_date") or "")
+    deposits = withdrawals = 0.0; count = 0
+    for t in d.get("transactions", []):
+        eff = savings_movement(t)
+        if not eff or t.get("id") in baseline: continue
+        if baseline == set() and initial_date and str(t.get("date", "")) <= initial_date: continue
+        count += 1
+        if eff > 0: deposits += eff
+        else: withdrawals += -eff
+    return {"initial_balance": round(initial, 2), "initial_date": initial_date,
+            "account_label": str(c.get("savings_account_label") or ""),
+            "deposits": round(deposits, 2), "withdrawals": round(withdrawals, 2),
+            "movements": count,
+            "balance": round(initial + deposits - withdrawals, 2)}
+
 def load():
     if not os.path.exists(DATA):
         save(DEFAULTS); d = json.loads(json.dumps(DEFAULTS))
@@ -56,9 +96,12 @@ def load():
         with open(DATA, encoding="utf-8") as f: d = json.load(f)
     d.setdefault("transactions", [])
     d["basics"] = basics_defs(d)
-    return ensure_basics(d)
+    d = ensure_basics(d)
+    d["savings"] = savings_summary(d)
+    return d
 
 def save(d):
+    d = {k: v for k, v in d.items() if k != "savings"}  # computed, never stored
     if os.path.exists(DATA): shutil.copy(DATA, DATA + ".bak")
     fd, tmp = tempfile.mkstemp(dir=BASE)
     with os.fdopen(fd, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=2)
@@ -153,7 +196,7 @@ def parse_sms(text):
                 return {"ignored": True, "reason": "رسالة محفظة وسيطة — تُتجاهل حتى لا تُحسب مرتين"}
         except re.error: continue
     amt = None
-    m = re.search(r"(?:SAR|ر\.?س|ريال)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:SAR|ر\.?س|ريال)", t, re.I)
+    m = re.search(r"(?:SAR|SR|ر\.?س|ريال)\s*:?\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:SAR|SR|ر\.?س|ريال)", t, re.I)
     if m: amt = float((m.group(1) or m.group(2)).replace(",", ""))
     merchant = ""
     m = re.search(r"(?:لدى|at|من|إلى)\s+([A-Za-z0-9\u0600-\u06FF .&'-]{2,40})", t)
@@ -161,13 +204,29 @@ def parse_sms(text):
     kind = "expense"
     if re.search(r"راتب|salary|إيداع|ايداع|deposit|حوالة واردة", t, re.I): kind = "income"
     elif re.search(r"سداد بطاقة|card payment|تسديد بطاقة", t, re.I): kind = "card_payment"
-    elif re.search(r"تحويل بين حسابات|own account|transfer between", t, re.I): kind = "transfer"
+    elif re.search(r"تحويل بين حسابات|حوالة بين حسابات|own account|transfer between", t, re.I): kind = "transfer"
     cat = "غير مصنف" if kind == "expense" else "دخل"
     extra = [(r[0], r[1]) for r in cfg.get("merchant_rules", []) if isinstance(r, (list, tuple)) and len(r) == 2]
     for pat, c in extra + MERCHANT_RULES:
         if re.search(pat, t, re.I): cat = c; break
+    # Savings direction: explicit wording, or the savings account last-4
+    # from config (private) appearing as destination/source of the transfer.
+    last4 = str(cfg.get("savings_account_last4") or "").strip()
+    to_sav = bool(re.search(r"(?:إلى|الى|لـ|to)\s*(?:حساب\s*)?الادخار|حوالة.*ادخار|savings deposit", t, re.I))
+    from_sav = bool(re.search(r"(?:من|from)\s*(?:حساب\s*)?الادخار|سحب.*ادخار|savings withdrawal", t, re.I))
+    if last4.isdigit():
+        if re.search(r"(?:إلى|الى|to)\s*:?\s*" + last4 + r"\b", t, re.I): to_sav = True
+        if re.search(r"(?:من|from)\s*:?\s*" + last4 + r"\b", t, re.I): from_sav = True
+    if from_sav and not to_sav: kind, cat = "income", "ادخار"
+    elif to_sav: kind, cat = "transfer", "ادخار"
     dm = re.search(r"(\d{4})-(\d{2})-(\d{2})", t)
     dt = dm.group(0) if dm else date.today().isoformat()
+    if not dm:
+        dm2 = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b", t)
+        if dm2:
+            yy = int(dm2.group(3)); yy = yy + 2000 if yy < 100 else yy
+            try: dt = date(yy, int(dm2.group(2)), int(dm2.group(1))).isoformat()
+            except Exception: pass
     return {"amount": amt, "merchant": merchant, "date": dt, "kind": kind, "category": cat, "note": ""}
 
 FAVICON = """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='#0f766e'/><rect x='22' y='55' width='14' height='28' fill='#fff'/><rect x='43' y='38' width='14' height='45' fill='#fbbf24'/><rect x='64' y='20' width='14' height='63' fill='#fff'/></svg>"""
@@ -176,7 +235,7 @@ PAGE = r"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finance Tracker</title><link rel="icon" href="/favicon.svg?v=3"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3"><link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finance Tracker">
-<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.3">
+<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -310,6 +369,15 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <button class="addBtn" onclick="goAdd('manual')"><span class="plus">+</span>🛒 عملية شراء</button>
 </div>
 
+<div class="view on" data-view="overview">
+<section class="card" id="savingsCard">
+<div class="heroTop"><div><div class="lbl">🐷 ادخاري الكلي</div><div class="muted" id="savingsLbl"></div></div>
+<button class="chip show" onclick="pickCat('ادخار')">عمليات الادخار ←</button></div>
+<div class="big" id="savingsBalance">—</div>
+<p class="muted" id="savingsNote" style="margin:6px 0 0"></p>
+</section>
+</div>
+
 <div class="view on" data-view="overview categories">
 <section class="card" id="insightsCard"><button class="secHead" onclick="toggleSec(this)">📊 إحصائيات الفترة<span class="chev">▾</span></button><div class="secBody"><div id="insights"></div></div></section>
 </div>
@@ -374,6 +442,9 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <div class="view" data-view="settings">
 <section class="card"><h2>⚙️ الإعدادات</h2>
 <div class="fld"><label>يوم الراتب (1–28)</label><input id="setSalaryDay" type="number" min="1" max="28"></div>
+<div class="fld"><label>رصيد الادخار الكلي الحالي (ر.س) — حوالات الادخار الجديدة تُزاد عليه والسحب ينقصه</label><input id="setSavingsBalance" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+<div class="row"><div class="fld"><label>اسم حساب الادخار (اختياري)</label><input id="setSavingsLabel" placeholder="مثال: حساب الادخار"></div>
+<div class="fld"><label>آخر 4 أرقام حساب الادخار (للكشف من رسائل البنك)</label><input id="setSavingsLast4" inputmode="numeric" maxlength="4" placeholder="0000"></div></div>
 <div class="fld"><label>التصنيفات (سطر لكل تصنيف)</label><textarea id="setCats" rows="6"></textarea></div>
 <div class="fld"><label>الأساسيات الشهرية (JSON)</label><textarea id="setBasics" rows="8" dir="ltr" style="text-align:left"></textarea></div>
 <div class="fld"><label>المفتاح السري لاختصار الرسائل (X-API-Key)</label><input id="setSmsSecret" readonly dir="ltr" style="text-align:left"></div>
@@ -478,6 +549,11 @@ function render(){const{start,end}=period();
  const spend=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount,0);
  const inc=tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount,0);
  const saved=tx.filter(t=>t.kind==='transfer').reduce((s,t)=>s+t.amount,0);
+ const sv=D.savings||{balance:0,initial_balance:0,deposits:0,withdrawals:0,movements:0,account_label:'',initial_date:''};
+ $('savingsBalance').innerHTML=fmt(sv.balance)+' <small>ر.س</small>';
+ $('savingsLbl').textContent=sv.account_label||'كل حسابات الادخار';
+ $('savingsNote').textContent='رصيد ابتدائي '+fmt(sv.initial_balance)+(sv.initial_date?' ('+sv.initial_date+')':'')+
+  (sv.movements?' + إيداعات '+fmt(sv.deposits)+' − سحوبات '+fmt(sv.withdrawals)+' ('+sv.movements+' حركة بعد الرصيد الابتدائي)':'. حوالة ادخار جديدة تُزاد عليه، والسحب منه ينقصه.');
  $('spend').textContent=fmt0(spend);$('income').textContent=fmt0(inc);$('net').textContent=fmt0(inc-spend);
  $('salaryLeft').innerHTML=fmt(inc-spend)+' <small>ر.س</small>';
  $('salaryNote').textContent=salaryLabel(start)+' '+fmt(inc)+' ناقص صرفه '+fmt(spend)+
@@ -557,7 +633,7 @@ function renderList(){const{start,end}=period();
  $('loadMore').hidden=shown>=tx.length;
  $('loadMore').textContent='تحميل المزيد ↓ ('+(tx.length-shown)+' باقية)';
  $('pageInfo').textContent='عرض '+page.length+' من '+tx.length+' عملية'}
-async function addTx(){const b={amount:parseFloat($('amount').value),merchant:$('merchant').value,date:$('date').value,kind:$('kind').value,category:$('kind').value==='income'?'دخل':$('category').value,note:$('note').value};
+async function addTx(){const b={amount:parseFloat($('amount').value),merchant:$('merchant').value,date:$('date').value,kind:$('kind').value,category:($('kind').value==='income'&&$('category').value!=='ادخار')?'دخل':$('category').value,note:$('note').value};
  if(!b.amount||!b.date)return toast('المبلغ والتاريخ مطلوبان');
  const r=await api('/api/tx','POST',b);
  if(r.ok){D=await r.json();render();$('amount').value='';$('merchant').value='';$('note').value='';$('sms').value='';setTab('manual');toast('انحفظت العملية ✓');window.scrollTo({top:0,behavior:'smooth'})}
@@ -571,10 +647,12 @@ async function parseSms(){const r=await api('/api/parse','POST',{text:$('sms').v
  setTab('manual');$('smsmsg').textContent='';toast('تعبّت الحقول، راجعها واضغط حفظ')}
 async function loadSettings(){const r=await api('/api/settings');if(!r.ok)return toast('ما قدرت أجيب الإعدادات');const d=await r.json();
  $('setSalaryDay').value=d.salary_day;$('setCats').value=(d.categories||[]).join('\n');
- $('setBasics').value=JSON.stringify(d.basics||[],null,1);$('setSmsSecret').value=d.sms_secret||''}
+ $('setBasics').value=JSON.stringify(d.basics||[],null,1);$('setSmsSecret').value=d.sms_secret||'';
+ $('setSavingsBalance').value=d.savings_initial_balance??'';$('setSavingsLabel').value=d.savings_account_label||'';$('setSavingsLast4').value=d.savings_account_last4||''}
 async function saveSettings(regen){let basics;try{basics=JSON.parse($('setBasics').value||'[]')}catch(e){return toast('JSON الأساسيات غير صالح')}
  const b={salary_day:parseInt($('setSalaryDay').value),categories:$('setCats').value.split('\n').map(x=>x.trim()).filter(Boolean),
- basics,new_pin:$('setPin').value,regenerate_sms_secret:!!regen};
+ basics,new_pin:$('setPin').value,regenerate_sms_secret:!!regen,
+ savings_initial_balance:parseFloat($('setSavingsBalance').value)||0,savings_account_label:$('setSavingsLabel').value,savings_account_last4:$('setSavingsLast4').value.trim()};
  const r=await api('/api/settings','POST',b);if(r.ok){toast('انحفظت الإعدادات ✓');$('setPin').value='';loadSettings()}else toast('ما انحفظت الإعدادات')}
 $('loading').hidden=false;boot();
 </script></body></html>"""
@@ -627,7 +705,11 @@ class H(BaseHTTPRequestHandler):
     def settings_payload(self):
         c = config()
         return {"salary_day": salary_day(), "categories": categories(),
-                "basics": c.get("basics") or [], "sms_secret": c.get("sms_secret") or ""}
+                "basics": c.get("basics") or [], "sms_secret": c.get("sms_secret") or "",
+                "savings_initial_balance": c.get("savings_initial_balance") or 0,
+                "savings_initial_date": c.get("savings_initial_date") or "",
+                "savings_account_label": c.get("savings_account_label") or "",
+                "savings_account_last4": c.get("savings_account_last4") or ""}
     def do_GET(self):
         p = urlparse(self.path).path
         if p == "/favicon.svg": return self.send_body(200, FAVICON, "image/svg+xml")
@@ -667,6 +749,24 @@ class H(BaseHTTPRequestHandler):
             if isinstance(b.get("categories"), list) and b["categories"]:
                 c["categories"] = [str(x)[:40] for x in b["categories"] if str(x).strip()][:60]
             if isinstance(b.get("basics"), list): c["basics"] = b["basics"][:50]
+            if "savings_initial_balance" in b:
+                try: new_bal = round(float(b.get("savings_initial_balance") or 0), 2)
+                except Exception: return self.send_body(400, '{"error":"invalid savings_initial_balance"}')
+                if new_bal < 0: return self.send_body(400, '{"error":"invalid savings_initial_balance"}')
+                try: old_bal = round(float(c.get("savings_initial_balance") or 0), 2)
+                except Exception: old_bal = 0.0
+                if new_bal != old_bal:
+                    # New initial balance = current total: snapshot existing
+                    # savings movements so they are not counted twice.
+                    c["savings_initial_balance"] = new_bal
+                    c["savings_initial_date"] = date.today().isoformat()
+                    c["savings_baseline_tx_ids"] = [t["id"] for t in load()["transactions"] if savings_movement(t)]
+            if "savings_account_label" in b: c["savings_account_label"] = str(b.get("savings_account_label") or "")[:60]
+            if "savings_account_last4" in b:
+                l4 = str(b.get("savings_account_last4") or "").strip()
+                if l4 and not (l4.isdigit() and len(l4) == 4):
+                    return self.send_body(400, '{"error":"savings_account_last4 must be 4 digits"}')
+                c["savings_account_last4"] = l4
             if b.get("new_pin"):
                 if not str(b["new_pin"]).isdigit() or not (4 <= len(str(b["new_pin"])) <= 8):
                     return self.send_body(400, '{"error":"pin must be 4-8 digits"}')

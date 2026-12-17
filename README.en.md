@@ -87,3 +87,6 @@ HTTPS is mandatory when exposed, treat the SMS secret like a password.
 ## License
 
 [MIT](LICENSE)
+
+## Total savings section
+The overview shows a total-savings card: an initial balance you set in Settings (optionally with account label and last-4 digits), new savings transfers (kind=transfer, category=ادخار, or a bank SMS destined to the savings account) add to it automatically, and withdrawals (income in category ادخار) subtract. Older transfers already inside the initial balance are never double-counted.
