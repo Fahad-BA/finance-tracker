@@ -374,7 +374,6 @@ nav button.on{color:var(--accent)}nav button .ic{font-size:20px;line-height:1}
 <div class="heroTop"><div><div class="lbl">🐷 ادخاري الكلي</div><div class="muted" id="savingsLbl"></div></div>
 <button class="chip show" onclick="pickCat('ادخار')">عمليات الادخار ←</button></div>
 <div class="big" id="savingsBalance">—</div>
-<p class="muted" id="savingsNote" style="margin:6px 0 0"></p>
 </section>
 </div>
 
@@ -552,8 +551,6 @@ function render(){const{start,end}=period();
  const sv=D.savings||{balance:0,initial_balance:0,deposits:0,withdrawals:0,movements:0,account_label:'',initial_date:''};
  $('savingsBalance').innerHTML=fmt(sv.balance)+' <small>ر.س</small>';
  $('savingsLbl').textContent=sv.account_label||'كل حسابات الادخار';
- $('savingsNote').textContent='رصيد ابتدائي '+fmt(sv.initial_balance)+(sv.initial_date?' ('+sv.initial_date+')':'')+
-  (sv.movements?' + إيداعات '+fmt(sv.deposits)+' − سحوبات '+fmt(sv.withdrawals)+' ('+sv.movements+' حركة بعد الرصيد الابتدائي)':'. حوالة ادخار جديدة تُزاد عليه، والسحب منه ينقصه.');
  $('spend').textContent=fmt0(spend);$('income').textContent=fmt0(inc);$('net').textContent=fmt0(inc-spend);
  $('salaryLeft').innerHTML=fmt(inc-spend)+' <small>ر.س</small>';
  $('salaryNote').textContent=salaryLabel(start)+' '+fmt(inc)+' ناقص صرفه '+fmt(spend)+
