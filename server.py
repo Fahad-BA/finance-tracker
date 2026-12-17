@@ -176,7 +176,7 @@ PAGE = r"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finance Tracker</title><link rel="icon" href="/favicon.svg?v=3"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3"><link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finance Tracker">
-<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.2">
+<meta name="theme-color" content="#0b3d36"><meta name="app-version" content="2026-12-17.3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -445,14 +445,14 @@ function donut(cats,total){const R=84,C=108,SW=30,CIRC=2*Math.PI*R;let off=0;
   off+=frac*CIRC;return s}).join('');
  const legend=cats.map(([c,v])=>`<button class="lg ${filterCat===c?'on':''}" onclick="pickCat('${esc(c)}')"><span class="dot" style="background:${col(c)}"></span><span>${ico(c)} ${esc(c)} <small>${total?Math.round(v/total*100):0}%</small></span><b>${fmt0(v)}</b></button>`).join('');
  return `<div class="pieWrap"><div class="donut"><svg viewBox="0 0 216 216" role="img" aria-label="Pie chart">${segs}</svg>
- <div class="donutCenter"><span>صرف الفترة</span><b>${fmt0(total)}</b><span>ر.س</span></div></div>
+ <div class="donutCenter"><span>توزيع الفترة</span><b>${fmt0(total)}</b><span>ر.س</span></div></div>
  <div class="legend">${legend}</div></div>`}
 function pickCat(c){filterCat=c;const fc=$('fcat');if(![...fc.options].some(o=>o.value===c))fc.add(new Option(c,c));fc.value=c;$('q').value='';resetPage();render();showView('transactions');setTimeout(()=>$('listCard').scrollIntoView({behavior:'smooth'}),60)}
 function clearCatFilter(){filterCat='';$('fcat').value='';resetPage();render()}
 function clearFilter(){filterCat='';$('fcat').value='';$('q').value='';$('fkind').value='';$('fperiod').value='salary';$('fsort').value='new';resetPage();render()}
 function resetPage(){shown=PAGE}
 function loadMore(){shown+=PAGE;renderList()}
-function catDetail(c,tx,spend){const rows=tx.filter(t=>t.kind==='expense'&&t.category===c);
+function catDetail(c,tx,spend){const rows=tx.filter(t=>t.category===c&&(t.kind==='expense'||(t.kind==='transfer'&&c==='ادخار')));
  if(!c||!rows.length)return '';
  const total=rows.reduce((s,t)=>s+t.amount,0),mx=Math.max(...rows.map(t=>t.amount));
  const merch={};rows.forEach(t=>merch[t.merchant||c]=(merch[t.merchant||c]||0)+t.amount);
@@ -461,7 +461,7 @@ function catDetail(c,tx,spend){const rows=tx.filter(t=>t.kind==='expense'&&t.cat
  return `<div class="catDetail"><b>${ico(c)} ${esc(c)}</b>
  <div class="insGrid" style="margin-top:10px">
  <div class="ins"><span>المجموع</span><b>${fmt(total)} ر.س</b></div>
- <div class="ins"><span>النسبة من الصرف</span><b>${spend?Math.round(total/spend*100):0}%</b></div>
+ <div class="ins"><span>النسبة من التوزيع</span><b>${spend?Math.round(total/spend*100):0}%</b></div>
  <div class="ins"><span>عدد العمليات</span><b>${rows.length}</b></div>
  <div class="ins"><span>المتوسط / الأكبر</span><b>${fmt0(total/rows.length)} / ${fmt0(mx)}</b></div></div>
  <p class="muted" style="margin:10px 0 0">أبرز الجهات: ${topM}</p>
@@ -487,9 +487,10 @@ function render(){const{start,end}=period();
  $('spentPct').textContent='صرفت '+Math.round(pct)+'% من دخلك';
  const days=Math.ceil((new Date(end+'T23:59:59')-new Date())/864e5);
  $('daysLeft').textContent=days>0?'باقي '+days+' يوم على نهاية الفترة':'الفترة انتهت';
- const by={};tx.filter(t=>t.kind==='expense').forEach(t=>by[t.category]=(by[t.category]||0)+t.amount);
+ const by={};tx.filter(t=>t.kind==='expense'||(t.kind==='transfer'&&t.category==='ادخار')).forEach(t=>by[t.category]=(by[t.category]||0)+t.amount);
+ const distTotal=Object.values(by).reduce((s,v)=>s+v,0);
  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
- $('chart').innerHTML=cats.length?donut(cats,spend):'<div class="empty"><span class="e">🍩</span>لا صرف مسجل هالفترة بعد.</div>';
+ $('chart').innerHTML=cats.length?donut(cats,distTotal):'<div class="empty"><span class="e">🍩</span>لا صرف مسجل هالفترة بعد.</div>';
  const top=[...tx].filter(t=>t.kind==='expense').sort((a,b)=>b.amount-a.amount).slice(0,5);
  $('topSpend').innerHTML=top.length?top.map(t=>txRow(t,false)).join(''):'<div class="empty">—</div>';
  const unc=tx.filter(t=>t.kind==='expense'&&t.category==='غير مصنف');
@@ -498,7 +499,7 @@ function render(){const{start,end}=period();
   <span class="grow"><span class="name">${esc(t.merchant||'بدون جهة')} · ${fmt(t.amount)}</span><small>${t.date} · على ايش صرفتها؟</small></span></div>
   <div class="row" style="margin:0 0 12px"><select id="c-${t.id}">${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <button class="primary" style="flex:0 0 110px;min-height:52px" onclick="classify('${t.id}')">تصنيف</button></div>`).join('');
- $('catDetail').innerHTML=catDetail(filterCat,tx,spend);
+ $('catDetail').innerHTML=catDetail(filterCat,tx,distTotal);
  const periodDays=Math.round((new Date(end+'T00:00:00')-new Date(start+'T00:00:00'))/864e5)+1;
  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
  const elapsed=today<start?0:Math.min(periodDays,Math.round((new Date(today+'T00:00:00')-new Date(start+'T00:00:00'))/864e5)+1);
