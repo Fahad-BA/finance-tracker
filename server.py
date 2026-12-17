@@ -227,7 +227,7 @@ def parse_sms(text):
     if re.search(r"راتب|salary|إيداع|ايداع|deposit|حوالة واردة", t, re.I): kind = "income"
     elif re.search(r"سداد بطاقة|بطاقة[^\n]{0,20}سداد|card payment|تسديد بطاقة", t, re.I): kind = "card_payment"
     elif re.search(r"تحويل بين حسابات|حوالة بين حسابات|own account|transfer between", t, re.I): kind = "transfer"
-    cat = "غير مصنف" if kind == "expense" else "دخل"
+    cat = "غير مصنف" if kind == "expense" else ("دخل" if kind == "income" else "أخرى")
     extra = [(r[0], r[1]) for r in cfg.get("merchant_rules", []) if isinstance(r, (list, tuple)) and len(r) == 2]
     for pat, c in extra + MERCHANT_RULES:
         if re.search(pat, t, re.I): cat = c; break
@@ -243,6 +243,11 @@ def parse_sms(text):
     elif to_sav: kind, cat = "transfer", "ادخار"
     dm = re.search(r"(\d{4})-(\d{2})-(\d{2})", t)
     dt = dm.group(0) if dm else date.today().isoformat()
+    if not dm:
+        dm3 = re.search(r"\b(\d{1,2})-(\d{1,2})-(\d{4})\b", t)
+        if dm3:
+            try: dt = date(int(dm3.group(3)), int(dm3.group(2)), int(dm3.group(1))).isoformat()
+            except Exception: pass
     if not dm:
         dm2 = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b", t)
         if dm2:
@@ -709,10 +714,23 @@ class H(BaseHTTPRequestHandler):
         fp = hashlib.sha256(re.sub(r"\s+", " ", text).encode()).hexdigest()
         with _LOCK:
             d = load()
-            if any(t.get("sms_hash") == fp for t in d["transactions"]):
+            def _is_dup(t):
+                if t.get("sms_hash") == fp: return True
+                try:
+                    if abs(float(t.get("amount", 0)) - parsed["amount"]) > 0.005: return False
+                except Exception: return False
+                if t.get("date") != parsed["date"] or t.get("kind") != parsed["kind"]: return False
+                if parsed["kind"] != "expense": return True
+                m1 = re.sub(r"\s+", " ", (t.get("merchant") or "").strip().lower())
+                m2 = re.sub(r"\s+", " ", (parsed["merchant"] or "").strip().lower())
+                return bool(m1 and m2 and (m1 in m2 or m2 in m1))
+            _dup = next((t for t in d["transactions"] if _is_dup(t)), None)
+            if _dup is not None:
+                if not _dup.get("sms_hash"):
+                    _dup["sms_hash"] = fp; save(d)
                 return self.send_body(200, '{"ok":true,"duplicate":true}')
             tx = {"id": secrets.token_hex(6), "amount": parsed["amount"],
-                  "merchant": (parsed["merchant"] or "عملية بنكية")[:80], "date": parsed["date"],
+                  "merchant": (parsed["merchant"] or ("سداد بطاقة" if parsed["kind"] == "card_payment" else "عملية بنكية"))[:80], "date": parsed["date"],
                   "kind": parsed["kind"], "category": parsed["category"],
                   "note": "من رسالة بنك (اختصار)", "sms_hash": fp}
             d["transactions"].append(tx); save(d)
