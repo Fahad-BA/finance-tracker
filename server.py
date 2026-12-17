@@ -175,7 +175,7 @@ def authed(handler):
 
 MERCHANT_RULES = [
  (r"tamimi|panda|carrefour|danube|othaim|luzin|لوزين|بقالة|بقال|تميمي|بنده|عثيم", "مقاضي"),
- (r"restaurant|cafe|coffee|مطعم|قهوة|hungerstation|jahez|mrsool|the chefz", "مطاعم"),
+ (r"mcdonald|ماكدونالدز|restaurant|cafe|coffee|مطعم|قهوة|hungerstation|jahez|mrsool|the chefz", "مطاعم"),
  (r"netflix|spotify|youtube|apple\.com|google|microsoft|اشتراك", "اشتراكات"),
  (r"petrol|gas station|بنزين|محطة|ساسكو|aldrees|الدريس", "سيارة"),
  (r"pharmacy|hospital|clinic|صيدل|مستشفى|مجمع", "صحة"),
@@ -566,7 +566,7 @@ function txRow(t,del){const sign=t.kind==='income'?'+':(t.kind==='expense'?'−'
  const kindLbl=t.kind==='transfer'?'تحويل':t.kind==='card_payment'?'سداد بطاقة':t.category;
  return `<div class="tx"><span class="av" style="background:${col(t.category)}22">${ico(t.category)}</span>
  <span class="grow"><span class="name">${esc(t.merchant||t.category)}</span><small>${esc(kindLbl)}${t.note?' · '+esc(t.note):''}</small></span>
- <span class="amt ${cls}">${sign}${fmt(t.amount)}</span>${del?`<button class="del" onclick="delTx('${t.id}')" aria-label="حذف">🗑</button>`:''}</div>`}
+ <span class="amt ${cls}">${sign}${fmt(t.amount)}</span>${del?`<select id="e-${t.id}" onchange="reclassify('${t.id}')" aria-label="تعديل التصنيف" style="max-width:118px;min-height:40px">${CATS.map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="del" onclick="delTx('${t.id}')" aria-label="حذف">🗑</button>`:''}</div>`}
 function render(){const{start,end}=period();
  const tx=D.transactions.filter(t=>t.date>=start&&t.date<=end);
  const spend=tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount,0);
@@ -657,6 +657,7 @@ async function addTx(){const b={amount:parseFloat($('amount').value),merchant:$(
  if(r.ok){D=await r.json();render();$('amount').value='';$('merchant').value='';$('note').value='';$('sms').value='';setTab('manual');toast('انحفظت العملية ✓');window.scrollTo({top:0,behavior:'smooth'})}
  else toast('ما انحفظت، جرّب ثاني')}
 async function delTx(id){if(!confirm('حذف العملية؟'))return;const r=await api('/api/tx/delete','POST',{id});D=await r.json();render();toast('انحذفت')}
+async function reclassify(id){const r=await api('/api/tx/classify','POST',{id,category:$('e-'+id).value});D=await r.json();render();toast('تعدّل التصنيف ✓')}
 async function classify(id){const r=await api('/api/tx/classify','POST',{id,category:$('c-'+id).value});D=await r.json();render();toast('تصنّفت ✓')}
 async function parseSms(){const r=await api('/api/parse','POST',{text:$('sms').value});const d=await r.json();
  if(d.ignored){$('smsmsg').textContent=d.reason;return}
